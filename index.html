@@ -36,6 +36,8 @@ select,input[type=number],input[type=search]{font:inherit;padding:6px 8px;border
 .bar i{display:block;height:100%;background:var(--ok)}
 .opts{display:grid;gap:8px;margin-top:12px}
 .opt{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.opt.veil .t{filter:blur(8px);transition:filter .12s;display:inline-block}
+.opt.veil:hover .t,.opt.veil.shown .t{filter:none}
 .opt.right{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:var(--ok)}
 .opt.wrong{background:color-mix(in srgb,var(--bad) 22%,var(--card));border-color:var(--bad)}
 .item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -94,7 +96,7 @@ const BYID=Object.fromEntries(WORDS.map(w=>[w.id,w]));
 
 /* ---------- Trạng thái (lưu localStorage) ---------- */
 const KEY="n5mnn.v1";
-let S={sel:[1],dir:"jp",newLimit:20,speak:false,cards:{},tab:"study"};
+let S={sel:[1],hideOpts:true,dir:"jp",newLimit:20,speak:false,cards:{},tab:"study"};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
@@ -247,13 +249,19 @@ function viewQuiz(){
   }
   const q=side==="jp"?`<div class="big">${esc(mainJP(w))}</div>${w.kanji?`<div class="sub">${esc(w.kana)}</div>`:""}`:`<div class="big vi">${esc(w.vi)}</div>`;
   const label=o=>side==="jp"?esc(o.vi):esc(mainJP(o))+(o.kanji?` <span class="mute">(${esc(o.kana)})</span>`:"");
-  v.innerHTML=`<div class="mute" style="margin-bottom:6px">Câu ${QZ.i+1}/${QZ.qs.length} · Đúng ${QZ.score}</div>
+  const veil=S.hideOpts?" veil":"";
+  v.innerHTML=`<label class="mute" style="display:block;margin-bottom:8px"><input type="checkbox" id="ho" ${S.hideOpts?"checked":""}> Ẩn đáp án (rê chuột vào để xem; trên điện thoại chạm lần 1 để xem, lần 2 để chọn)</label>
+  <div class="mute" style="margin-bottom:6px">Câu ${QZ.i+1}/${QZ.qs.length} · Đúng ${QZ.score}</div>
   <div class="bar" style="margin-bottom:12px"><i style="width:${QZ.i/QZ.qs.length*100}%"></i></div>
   <div class="card ctr" style="padding:22px">${q}<div class="opts" style="text-align:left">
-    ${QZ.opts.map((o,k)=>`<button class="opt" data-k="${k}">${k+1}. ${label(o)}</button>`).join("")}</div>
+    ${QZ.opts.map((o,k)=>`<button class="opt${veil}" data-k="${k}">${k+1}. <span class="t">${label(o)}</span></button>`).join("")}</div>
   <div id="exq"></div><div id="nx" class="hidden" style="margin-top:12px"><button class="btn" id="next">Câu tiếp →</button></div></div>`;
+  $("#ho").onchange=e=>{S.hideOpts=e.target.checked;save();
+    v.querySelectorAll(".opt").forEach(x=>{x.classList.toggle("veil",S.hideOpts&&QZ.ans===null);x.classList.remove("shown")})};
   v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
     if(QZ.ans!==null)return;
+    if(b.classList.contains("veil")&&!b.classList.contains("shown")&&matchMedia("(hover:none)").matches){b.classList.add("shown");return}
+    v.querySelectorAll(".opt").forEach(x=>x.classList.remove("veil"));
     const o=QZ.opts[+b.dataset.k],ok=o.id===w.id;QZ.ans=1;
     v.querySelectorAll(".opt").forEach((x,k)=>{if(QZ.opts[k].id===w.id)x.classList.add("right")});
     if(!ok)b.classList.add("wrong");
