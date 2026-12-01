@@ -261,8 +261,7 @@ function viewQuiz(){
     grade(w,ok?3:1);speak(w);
     $("#exq").innerHTML=exHTML(w);$("#nx").classList.remove("hidden");$("#next").focus();
   });
-  const nx=()=>{QZ.i++;QZ.opts=null;QZ.ans=null;viewQuiz()};
-  v.addEventListener("click",e=>{if(e.target.id==="next")nx()},{once:true});
+  $("#next").onclick=()=>{QZ.i++;QZ.opts=null;QZ.ans=null;viewQuiz()};
 }
 
 /* ---------- DANH SÁCH ---------- */
