@@ -37,7 +37,8 @@ select,input[type=number],input[type=search]{font:inherit;padding:6px 8px;border
 .opts{display:grid;gap:8px;margin-top:12px}
 .opt{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .opt.veil .t{filter:blur(8px);transition:filter .12s;display:inline-block}
-.opt.veil:hover .t,.opt.veil.shown .t{filter:none}
+.opt.veil.shown .t{filter:none}
+@media(hover:hover) and (pointer:fine){.opt.veil:hover .t{filter:none}}
 .opt.right{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:var(--ok)}
 .opt.wrong{background:color-mix(in srgb,var(--bad) 22%,var(--card));border-color:var(--bad)}
 .item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -105,6 +106,8 @@ const MASTERED=4;
 
 /* ---------- Tiện ích ---------- */
 const $=s=>document.querySelector(s);
+let lastPtr="mouse"; // loại thiết bị trỏ gần nhất (touch/mouse/pen)
+document.addEventListener("pointerdown",e=>{lastPtr=e.pointerType},true);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pool=()=>WORDS.filter(w=>S.sel.includes(w.lesson));
@@ -260,7 +263,7 @@ function viewQuiz(){
     v.querySelectorAll(".opt").forEach(x=>{x.classList.toggle("veil",S.hideOpts&&QZ.ans===null);x.classList.remove("shown")})};
   v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
     if(QZ.ans!==null)return;
-    if(b.classList.contains("veil")&&!b.classList.contains("shown")&&matchMedia("(hover:none)").matches){b.classList.add("shown");return}
+    if(b.classList.contains("veil")&&!b.classList.contains("shown")&&lastPtr!=="mouse"){b.classList.add("shown");return}
     v.querySelectorAll(".opt").forEach(x=>x.classList.remove("veil"));
     const o=QZ.opts[+b.dataset.k],ok=o.id===w.id;QZ.ans=1;
     v.querySelectorAll(".opt").forEach((x,k)=>{if(QZ.opts[k].id===w.id)x.classList.add("right")});
