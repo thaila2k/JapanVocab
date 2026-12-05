@@ -16,15 +16,21 @@ for (const l in VOCAB_RAW) {
 }
 const BYID = Object.fromEntries(WORDS.map(w => [w.id, w]));
 const LESSONS = [...new Set(WORDS.map(w => w.lesson))];
+const GPOINTS = [];
+if (typeof GRAMMAR === "undefined") window.GRAMMAR = {};
+for (const l in GRAMMAR) GRAMMAR[l].forEach((g, i) => GPOINTS.push({ ...g, id: `g${l}-${i}`, lesson: +l, g: true }));
+const GBYID = Object.fromEntries(GPOINTS.map(g => [g.id, g]));
 
 /* ---------- Trạng thái (lưu trong trình duyệt) ---------- */
 const KEY = "n5mnn.v1";
 const DEF = { sel: [1], tab: "study", dir: "jp", newLimit: 20, speak: false, allDue: true, optOpen: false,
-  pmode: "mc", qdir: "mix", hideOpts: true, leechOnly: false, goal: 20, cards: {}, notes: {}, days: {} };
+  pmode: "mc", qdir: "mix", hideOpts: true, leechOnly: false, goal: 20, gmode: "learn", cards: {}, notes: {}, days: {}, gram: {} };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 if (S.tab === "quiz") S.tab = "practice";
-if (!["study", "practice", "list", "stats"].includes(S.tab)) S.tab = "study";
+if (!["study", "practice", "grammar", "list", "stats"].includes(S.tab)) S.tab = "study";
+if (!S.gram || typeof S.gram !== "object") S.gram = {};
+if (!["learn", "practice"].includes(S.gmode)) S.gmode = "learn";
 delete S._side;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -159,7 +165,8 @@ const isLeech = w => (S.cards[w.id]?.bad || 0) >= LEECH;
 // res: "fail" (sai/quên) | "hard" (khó / trắc nghiệm đúng) | "good" (nhớ chắc)
 function applyResult(w, res) {
   const t = today();
-  const c = S.cards[w.id] || (S.cards[w.id] = { box: 0, due: t, hits: 0, bad: 0, n: 0 });
+  const store = w.g ? S.gram : S.cards; // w.g: mẫu ngữ pháp
+  const c = store[w.id] || (store[w.id] = { box: 0, due: t, hits: 0, bad: 0, n: 0 });
   c.n = (c.n || 0) + 1; c.last = t; c.hits = c.hits || 0; c.bad = c.bad || 0;
   if (res === "fail") { if (c.box > 0) c.bad++; c.box = 0; c.hits = 0; c.due = t; }
   else if (c.due > t) { /* ôn trước hạn: giữ nguyên lịch */ }
@@ -187,10 +194,10 @@ function bestStreak() {
 }
 const duePool = () => WORDS.filter(w => isDue(w) && (S.allDue || S.sel.includes(w.lesson)));
 function renderTop() {
-  const r = dayRec(), pct = Math.min(100, r.a / S.goal * 100);
+  const r = dayRec(), pct = Math.min(100, r.a / S.goal * 100), gd = GPOINTS.filter(gDue).length;
   $("#top").innerHTML = `<div class="row" style="justify-content:space-between">
     <span>🔥 <b>${streak()}</b> ngày liên tiếp</span>
-    <span class="mute">Hôm nay <b style="color:var(--ink)">${r.a}/${S.goal}</b> lượt · <b style="color:var(--warn)">${duePool().length}</b> từ cần ôn</span></div>
+    <span class="mute">Hôm nay <b style="color:var(--ink)">${r.a}/${S.goal}</b> lượt · <b style="color:var(--warn)">${duePool().length}</b> từ cần ôn${gd ? ` · <b style="color:var(--warn)">${gd}</b> mẫu NP` : ""}</span></div>
     <div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div>`;
 }
 
@@ -218,13 +225,14 @@ document.addEventListener("click", e => {
   let el;
   if ((el = g("[data-speak]"))) speakWord(BYID[el.dataset.speak]);
   else if ((el = g("[data-say]"))) { const w = BYID[el.dataset.say]; if (w && w.ex) say(w.ex.jp); }
+  else if ((el = g("[data-tts]"))) say(el.dataset.tts);
   else if ((el = g("[data-note-edit]"))) editNote(el.closest(".note"));
   else if ((el = g("[data-note-save]"))) saveNote(el.closest(".note"));
   else if ((el = g("[data-note-cancel]"))) { const d = el.closest(".note"); d.outerHTML = noteHTML(BYID[d.dataset.note]); }
 });
 
 /* ---------- Chọn bài & chuyển tab ---------- */
-function reset() { Q = []; done = 0; total = 0; started = false; P = null; }
+function reset() { Q = []; done = 0; total = 0; started = false; P = null; GQ = null; }
 function renderChips() {
   $("#chips").innerHTML = LESSONS.map(l => `<button class="chip ${S.sel.includes(l) ? "on" : ""}" data-l="${l}">Bài ${l}</button>`).join("");
 }
@@ -240,7 +248,7 @@ function show() {
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   $("#lessonBox").classList.toggle("hidden", S.tab === "stats");
   renderTop();
-  ({ study: viewStudy, practice: viewPractice, list: viewList, stats: viewStats })[S.tab]();
+  ({ study: viewStudy, practice: viewPractice, grammar: viewGrammar, list: viewList, stats: viewStats })[S.tab]();
 }
 
 /* =====================================================================
@@ -545,12 +553,139 @@ function renderList() {
 }
 
 /* =====================================================================
+   NGỮ PHÁP
+   ===================================================================== */
+let GQ = null;
+const GM = { learn: "📖 Bài học", practice: "✍️ Luyện tập" };
+const gDue = g => { const c = S.gram[g.id]; return !!c && c.due <= today(); };
+const hasLatin = s => /[A-Za-zÀ-ỹ]/.test(s);
+// bỏ phần ghi cách đọc (く), ngoặc vuông, mũi tên… để giọng đọc không đọc nhầm
+const ttsOf = s => s.replace(/[(（][ぁ-ゖ]+[)）]/g, "").replace(/[［］\[\]]/g, "").replace(/[→…]/g, "、");
+const G_ST = [["var(--line)", "Chưa luyện"], ["color-mix(in srgb,var(--ok) 45%,var(--line))", "Đang học"], ["var(--warn)", "Cần ôn"], ["var(--ok)", "Đã thuộc"]];
+function gStat(g) { const c = S.gram[g.id]; return G_ST[!c ? 0 : c.box >= MASTERED && !gDue(g) ? 3 : gDue(g) ? 2 : 1]; }
+function gpHTML(g) {
+  const [col, lab] = gStat(g);
+  return `<details class="gp"><summary><i class="dot" style="background:${col}" title="${lab}"></i><span class="gt"><span class="pt">${esc(g.p)}</span><span class="gm">${esc(g.m)}</span></span></summary>
+    <div class="gbody"><div>${esc(g.e).replace(/\n/g, "<br>")}</div>
+    ${g.ex.map(([j, v]) => `<div class="ex"><div class="j">${esc(j)} <button class="spk sm" data-tts="${esc(ttsOf(j))}" aria-label="Nghe câu">🔊</button></div><div class="v">${esc(v)}</div></div>`).join("")}</div></details>`;
+}
+const gSrc = {
+  sel: () => GPOINTS.filter(g => S.sel.includes(g.lesson)),
+  due: () => GPOINTS.filter(gDue)
+};
+// src: hàm trả về danh sách mẫu câu; mỗi lượt tối đa N_Q câu, ưu tiên mẫu đến hạn → chưa luyện → hộp thấp → hay sai
+function startGram(src, label) {
+  const t = today();
+  const key = g => { const c = S.gram[g.id]; return [!c ? 1 : c.due <= t ? 0 : 2, c ? c.box : 0, -(c?.bad || 0), Math.random()]; };
+  const pts = src().map(g => [key(g), g])
+    .sort((a, b) => { for (let i = 0; i < 4; i++) if (a[0][i] !== b[0][i]) return a[0][i] - b[0][i]; return 0; })
+    .map(x => x[1]).slice(0, N_Q);
+  if (!pts.length) { GQ = null; return; }
+  // ít mẫu thì mỗi mẫu được hỏi thêm câu khác (vòng 2, 3…) cho đủ N_Q câu
+  const sets = pts.map(g => shuffle(g.q)), qs = [];
+  for (let r = 0; qs.length < N_Q; r++) {
+    const round = shuffle(pts.map((g, k) => sets[k][r] && { g, q: sets[k][r] }).filter(Boolean));
+    if (!round.length) break;
+    qs.push(...round.slice(0, N_Q - qs.length));
+  }
+  GQ = { src, label, i: 0, score: 0, wrong: [], qs, cur: null };
+}
+function curGQ() {
+  if (GQ.cur && GQ.cur.i === GQ.i) return GQ.cur;
+  const it = GQ.qs[GQ.i];
+  return (GQ.cur = { i: GQ.i, g: it.g, q: it.q, opts: shuffle([it.q[1], ...it.q[2]]), answered: false });
+}
+function viewGrammar() {
+  const v = $("#view");
+  const seg = `<div class="seg">${Object.entries(GM).map(([k, n]) => `<button data-gm="${k}" class="${S.gmode === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+  const bindSeg = () => v.querySelectorAll("[data-gm]").forEach(b => b.onclick = () => { S.gmode = b.dataset.gm; save(); viewGrammar(); });
+
+  if (S.gmode === "learn") {
+    const ls = LESSONS.filter(l => S.sel.includes(l) && GRAMMAR[l]);
+    const legend = G_ST.map(([c, n]) => `<span><i class="dot" style="display:inline-block;background:${c}"></i> ${n}</span>`).join("");
+    v.innerHTML = seg + `<div class="card mute">Bấm vào từng mẫu câu để xem giải thích và ví dụ (🔊 để nghe). Đọc xong thì sang <b>Luyện tập</b> làm bài điền vào chỗ trống; web sẽ nhắc ôn lại theo lịch giống như từ vựng.
+        <div class="row legend">${legend}</div></div>`
+      + (ls.length ? ls.map(l => `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b>Bài ${l}</b><button class="btn ghost sm" data-gl="${l}">✍️ Luyện bài này</button></div>
+          ${GPOINTS.filter(g => g.lesson === l).map(gpHTML).join("")}</div>`).join("")
+        : `<div class="card ctr"><p>Hãy chọn ít nhất một bài ở trên để xem ngữ pháp.</p></div>`);
+    bindSeg();
+    v.querySelectorAll("[data-gl]").forEach(b => b.onclick = () => {
+      const l = +b.dataset.gl; b.blur();
+      startGram(() => GPOINTS.filter(g => g.lesson === l), "Bài " + l);
+      S.gmode = "practice"; save(); viewGrammar(); window.scrollTo(0, 0);
+    });
+    return;
+  }
+
+  // Luyện tập
+  if (!GQ) startGram(gSrc.sel, "Các bài đã chọn");
+  const dueN = GPOINTS.filter(gDue).length;
+  const info = `<div class="card"><div class="mute">Chọn đáp án đúng điền vào chỗ trống. Đúng thì mẫu câu lên hộp và được nhắc ôn sau vài ngày, sai thì quay về học lại.</div>
+    <div class="row" style="margin-top:8px">${GQ ? `<span class="mute">Đang luyện: <b style="color:var(--ink)">${esc(GQ.label)}</b></span>` : ""}
+      ${GQ && GQ.src !== gSrc.sel && gSrc.sel().length ? `<button class="link" id="gSel">Luyện các bài đã chọn</button>` : ""}
+      ${dueN && !(GQ && GQ.src === gSrc.due) ? `<button class="btn sm" id="gDue">Ôn ${dueN} mẫu đến hạn</button>` : ""}</div></div>`;
+  const bind = () => {
+    bindSeg();
+    const a = $("#gSel"); if (a) a.onclick = () => { startGram(gSrc.sel, "Các bài đã chọn"); viewGrammar(); };
+    const d = $("#gDue"); if (d) d.onclick = () => { startGram(gSrc.due, "Mẫu đến hạn ôn"); viewGrammar(); };
+  };
+  if (!GQ) {
+    v.innerHTML = seg + info + `<div class="card ctr"><p>Hãy chọn ít nhất một bài ở trên để luyện ngữ pháp.</p></div>`;
+    bind(); return;
+  }
+
+  // Kết quả
+  if (GQ.i >= GQ.qs.length) {
+    const n = GQ.qs.length, wrong = [...new Set(GQ.wrong)];
+    v.innerHTML = seg + info + `<div class="card ctr"><div style="font-size:40px">${GQ.score >= n * .8 ? "🏆" : "💪"}</div>
+      <p>Kết quả: <b>${GQ.score}/${n}</b></p>
+      ${wrong.length ? `<p class="mute">Xem lại các mẫu câu làm sai (bấm để mở):</p><div style="text-align:left">${wrong.map(gpHTML).join("")}</div>` : `<p class="mute">Làm tốt lắm! 🎉</p>`}
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="gAgain">Làm lượt mới</button></div></div>`;
+    bind();
+    $("#gAgain").onclick = () => { startGram(GQ.src, GQ.label); if (!GQ) startGram(gSrc.sel, "Các bài đã chọn"); viewGrammar(); };
+    return;
+  }
+
+  const c = curGQ(), [sent, ans, , vi] = c.q;
+  const [pre, post] = sent.split("＿＿");
+  const pm = post.match(/^[。、？！?!]*/)[0]; // giữ dấu câu liền với chỗ trống
+  const lab = o => o === "∅" ? "∅ (không cần trợ từ)" : o;
+  const filled = pre + (ans === "∅" ? "" : ans) + post;
+  const head = `<div class="mute" style="margin-bottom:6px">Câu ${GQ.i + 1}/${GQ.qs.length} · Đúng ${GQ.score}</div>
+    <div class="bar" style="margin-bottom:12px"><i style="width:${GQ.i / GQ.qs.length * 100}%"></i></div>`;
+  v.innerHTML = seg + info + head + `<div class="card ctr" style="padding:20px"><span class="tag">Bài ${c.g.lesson}</span>
+    <div class="cloze">${esc(pre)}<span class="nw"><span class="blank">${c.answered ? esc(ans) : "？"}</span>${esc(pm)}</span>${esc(post.slice(pm.length))}${c.answered && !hasLatin(ans) ? ` <button class="spk sm" data-tts="${esc(ttsOf(filled))}" aria-label="Nghe câu">🔊</button>` : ""}</div>
+    <div class="mute" style="margin-top:6px">${esc(vi)}</div>
+    <div class="opts">${c.opts.map((o, k) => {
+      const cls = c.answered ? (o === ans ? " right" : o === c.picked ? " wrong" : "") : "";
+      return `<button class="opt${cls}" data-k="${k}">${k + 1}. <span class="t">${esc(lab(o))}</span></button>`;
+    }).join("")}</div>
+    ${c.answered ? `<div class="fb ${c.ok ? "ok" : "no"}" style="margin-top:12px">${c.ok ? "✅ Đúng!" : `❌ Đáp án đúng: <b>${esc(lab(ans))}</b>`}</div>
+      <div class="gx"><div class="pt">${esc(c.g.p)}</div><div class="gm">${esc(c.g.m)}</div><div style="margin-top:4px">${esc(c.g.e).replace(/\n/g, "<br>")}</div></div>
+      <button class="btn wide" id="gNext" style="margin-top:14px">Câu tiếp → <small>(Enter)</small></button>` : ""}</div>`;
+  bind();
+  v.querySelectorAll(".opt").forEach(b => b.onclick = () => pickG(+b.dataset.k));
+  const nx = $("#gNext"); if (nx) nx.onclick = nextG;
+}
+function pickG(k) {
+  const c = GQ && GQ.cur; if (!c || c.answered) return;
+  const ans = c.q[1];
+  c.answered = true; c.picked = c.opts[k]; c.ok = c.picked === ans;
+  if (c.ok) GQ.score++; else GQ.wrong.push(c.g);
+  applyResult(c.g, c.ok ? "good" : "fail");
+  if (!hasLatin(ans)) say(ttsOf(c.q[0].replace("＿＿", ans === "∅" ? "" : ans)));
+  viewGrammar();
+}
+function nextG() { GQ.i++; GQ.cur = null; viewGrammar(); }
+
+/* =====================================================================
    TIẾN ĐỘ
    ===================================================================== */
 function viewStats() {
   const t = today(), r = dayRec();
   const learnedN = WORDS.filter(learned).length, mastered = WORDS.filter(w => card(w)?.box >= MASTERED).length;
   const leeches = WORDS.filter(isLeech).sort((a, b) => card(b).bad - card(a).bad);
+  const gSeen = GPOINTS.filter(g => S.gram[g.id]).length, gMast = GPOINTS.filter(g => S.gram[g.id]?.box >= MASTERED).length, gDueN = GPOINTS.filter(gDue).length;
   let cells = "";
   for (let d = t - 13; d <= t; d++) { const a = S.days[d]?.a || 0; cells += `<i class="${a >= S.goal ? "full" : a ? "part" : ""}" title="${dlabel(d)}: ${a} lượt"></i>`; }
   const rows = LESSONS.map(l => {
@@ -574,6 +709,11 @@ function viewStats() {
       <div><b>${learnedN}/${WORDS.length}</b><span class="mute">đã học</span></div>
       <div><b style="color:var(--ok)">${mastered}</b><span class="mute">đã thuộc</span></div>
       <div><b style="color:var(--warn)">${WORDS.filter(isDue).length}</b><span class="mute">cần ôn hôm nay</span></div></div>
+    <div class="card"><b>Ngữ pháp</b><div class="stat" style="margin-top:8px">
+      <div><b>${gSeen}/${GPOINTS.length}</b><span class="mute">mẫu đã luyện</span></div>
+      <div><b style="color:var(--ok)">${gMast}</b><span class="mute">đã thuộc</span></div>
+      <div><b style="color:var(--warn)">${gDueN}</b><span class="mute">cần ôn hôm nay</span></div></div>
+      ${gDueN ? `<div class="ctr" style="margin-top:8px"><button class="btn sm" id="gToDue">Ôn ngữ pháp đến hạn</button></div>` : ""}</div>
     <div class="card"><b>⚠ Từ hay quên (${leeches.length})</b>
       <div class="mute">Những từ bạn đã quên từ ${LEECH} lần trở lên. Thêm mẹo nhớ riêng sẽ giúp nhớ chúng dễ hơn.</div>
       ${leeches.length ? `<div style="margin-top:6px">${leeches.slice(0, 30).map(wordRow).join("")}</div>
@@ -585,7 +725,8 @@ function viewStats() {
       <li>Mỗi lần <b>Nhớ rồi</b>, từ lên một "hộp" và lần ôn sau xa hơn: ${INTERVALS.slice(1).join(", ")} ngày. <b>Khó nhớ</b> thì giữ nguyên hộp.</li>
       <li>Trắc nghiệm và Nghe trả lời đúng chỉ giữ lịch ôn. Gõ từ và Điền câu đúng (không dùng gợi ý) thì từ lên hộp.</li>
       <li>Sai ở bất kỳ chế độ nào: từ quay về học lại. Ôn trước hạn và trả lời đúng thì lịch không đổi.</li>
-      <li>Từ ở hộp ${MASTERED} trở lên (ôn lại sau ≥ ${INTERVALS[MASTERED]} ngày) được tính là đã thuộc.</li></ul></div>
+      <li>Từ ở hộp ${MASTERED} trở lên (ôn lại sau ≥ ${INTERVALS[MASTERED]} ngày) được tính là đã thuộc.</li>
+      <li>Ngữ pháp dùng cùng lịch: mỗi mẫu câu cần làm đúng ${HITS_NEEDED} lần mới lên hộp 1, sau đó mỗi lần đúng lại lên một hộp; sai thì về học lại.</li></ul></div>
     <div class="card"><b>Sao lưu / chuyển sang máy khác</b>
       <div class="mute">Tiến độ chỉ lưu trong trình duyệt này. Xuất ra rồi nhập vào máy khác để học tiếp. Khi nhập, với mỗi từ web giữ bản được ôn gần đây hơn, nên có thể nhập qua lại giữa hai máy.</div>
       <div class="row" style="margin-top:8px">
@@ -596,6 +737,7 @@ function viewStats() {
     <div class="ctr"><button class="btn ghost" id="rs">Xóa tiến độ (giữ mẹo nhớ)</button></div>`;
   $("#goal").onchange = e => { S.goal = Math.min(300, Math.max(5, +e.target.value || 20)); save(); renderTop(); viewStats(); };
   const lgS = $("#lgS"); if (lgS) lgS.onclick = () => { S.tab = "study"; save(); buildQueue(leeches); show(); window.scrollTo(0, 0); };
+  const gt = $("#gToDue"); if (gt) gt.onclick = () => { startGram(gSrc.due, "Mẫu đến hạn ôn"); S.tab = "grammar"; S.gmode = "practice"; save(); show(); window.scrollTo(0, 0); };
   const lgP = $("#lgP"); if (lgP) lgP.onclick = () => { S.leechOnly = true; S.tab = "practice"; P = null; save(); show(); window.scrollTo(0, 0); };
   $("#exF").onclick = () => {
     const a = document.createElement("a");
@@ -612,24 +754,28 @@ function viewStats() {
     $("#bk").innerHTML = `<textarea class="code" rows="4" placeholder="Dán mã tiến độ vào đây"></textarea><button class="btn sm" id="imGo" style="margin-top:6px">Nhập</button>`;
     $("#bk textarea").focus(); $("#imGo").onclick = () => importData($("#bk textarea").value);
   };
-  $("#rs").onclick = () => { if (confirm("Xóa toàn bộ tiến độ học và chuỗi ngày? Mẹo nhớ sẽ được giữ lại.")) { S.cards = {}; S.days = {}; save(); reset(); show(); } };
+  $("#rs").onclick = () => { if (confirm("Xóa toàn bộ tiến độ học (từ vựng, ngữ pháp) và chuỗi ngày? Mẹo nhớ sẽ được giữ lại.")) { S.cards = {}; S.gram = {}; S.days = {}; save(); reset(); show(); } };
 }
-function exportData() { return JSON.stringify({ app: "n5mnn", v: 1, at: new Date().toISOString(), cards: S.cards, notes: S.notes, days: S.days, goal: S.goal }); }
+function exportData() { return JSON.stringify({ app: "n5mnn", v: 1, at: new Date().toISOString(), cards: S.cards, gram: S.gram, notes: S.notes, days: S.days, goal: S.goal }); }
 function importData(text) {
   let d; try { d = JSON.parse(text); } catch (e) { toast("Mã không hợp lệ."); return; }
   if (!d || d.app !== "n5mnn" || typeof d.cards !== "object" || !d.cards) { toast("Đây không phải dữ liệu của web này."); return; }
-  let n = 0;
-  for (const id in d.cards) {
-    const a = S.cards[id], b = d.cards[id];
-    if (!BYID[id] || !b || typeof b.box !== "number" || typeof b.due !== "number") continue;
-    if (!a || (b.last || 0) > (a.last || 0) || ((b.last || 0) === (a.last || 0) && (b.n || 0) > (a.n || 0))) { S.cards[id] = b; n++; }
-  }
+  const merge = (dst, src, ok) => {
+    let n = 0;
+    for (const id in src || {}) {
+      const a = dst[id], b = src[id];
+      if (!ok[id] || !b || typeof b.box !== "number" || typeof b.due !== "number") continue;
+      if (!a || (b.last || 0) > (a.last || 0) || ((b.last || 0) === (a.last || 0) && (b.n || 0) > (a.n || 0))) { dst[id] = b; n++; }
+    }
+    return n;
+  };
+  const n = merge(S.cards, d.cards, BYID), ng = d.gram && typeof d.gram === "object" ? merge(S.gram, d.gram, GBYID) : 0;
   for (const id in d.notes || {}) if (BYID[id] && !S.notes[id] && typeof d.notes[id] === "string") S.notes[id] = d.notes[id];
   for (const day in d.days || {}) {
     const a = S.days[day] || {}, b = d.days[day] || {};
     S.days[day] = { a: Math.max(+a.a || 0, +b.a || 0), n: Math.max(+a.n || 0, +b.n || 0) };
   }
-  save(); reset(); show(); toast(`Đã nhập xong: cập nhật ${n} từ.`);
+  save(); reset(); show(); toast(`Đã nhập xong: cập nhật ${n} từ${ng ? `, ${ng} mẫu ngữ pháp` : ""}.`);
 }
 
 /* ---------- Phím tắt ---------- */
@@ -643,6 +789,9 @@ document.addEventListener("keydown", e => {
     const q = P.cur;
     if (!q.answered && q.opts && /^[1-4]$/.test(e.key)) pickOpt(+e.key - 1);
     else if (q.answered && e.key === "Enter") { e.preventDefault(); nextQ(); }
+  } else if (S.tab === "grammar" && S.gmode === "practice" && GQ && GQ.cur) {
+    if (!GQ.cur.answered && /^[1-4]$/.test(e.key)) pickG(+e.key - 1);
+    else if (GQ.cur.answered && e.key === "Enter") { e.preventDefault(); nextG(); }
   }
 });
 
