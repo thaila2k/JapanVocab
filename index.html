@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Học từ vựng N5 – Minna no Nihongo</title>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--mute:#6b7488;--line:#e3e6ef;--pri:#d6336c;--pri2:#fff0f5;--ok:#2f9e5e;--warn:#e8a317;--bad:#d9433f;--r:14px}
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--mute:#6b7488;--line:#e3e6ef;--pri:#d6336c;--pri2:#fff0f5;--ok:#2f9e5e;--warn:#e8a317;--bad:#d9433f;--r:14px;
+  --jp:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b202b;--ink:#eceff6;--mute:#98a1b6;--line:#2b3242;--pri:#ff6b9a;--pri2:#2a1c25;--ok:#4cc27f;--warn:#f0b83a;--bad:#ff6f6b}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans JP","Noto Sans",sans-serif}
@@ -15,6 +16,7 @@ nav{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:0;background:var
 nav button{flex:1;padding:9px 4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
 nav button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.top{padding:10px 14px;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit;font-size:13px}
 .chip.on{background:var(--pri2);border-color:var(--pri);color:var(--pri);font-weight:600}
@@ -23,37 +25,76 @@ nav button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weig
 select,input[type=number],input[type=search]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .btn{padding:10px 16px;border:0;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;background:var(--pri);color:#fff}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
-.btn:disabled{opacity:.4}
+.btn.sm{padding:6px 12px;font-size:14px}
+.btn.wide{width:100%}
+.btn small{font-weight:400;opacity:.8}
+.btn:disabled{opacity:.4;cursor:default}
+.link{border:0;background:none;color:var(--pri);font:inherit;font-size:13px;cursor:pointer;padding:2px 0;text-decoration:underline}
+details>summary{cursor:pointer;color:var(--mute);font-size:14px}
 .flash{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none;padding:24px 14px}
-.big{font-size:44px;line-height:1.25;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;word-break:break-word}
+.flash.intro{cursor:default}
+.big{font-size:44px;line-height:1.25;font-family:var(--jp);word-break:break-word}
 .big.vi{font-size:30px;font-family:inherit}
-.sub{font-size:20px;color:var(--mute);margin-top:6px}
+.sub{font-size:20px;color:var(--mute);margin-top:6px;font-family:var(--jp)}
+.ans{margin-top:14px}
+.ans .big{color:var(--pri)}
 .hint{color:var(--mute);font-size:13px;margin-top:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--pri2);color:var(--pri);margin-bottom:8px;font-weight:500}
+.tag.bad{background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad)}
 .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.grade .btn{padding:12px 4px}
+.grade .btn{padding:10px 4px}
+.grade small{display:block;font-size:12px}
 .g1{background:var(--bad)}.g2{background:var(--warn);color:#222}.g3{background:var(--ok)}
 .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--ok)}
-.opts{display:grid;gap:8px;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.seg{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:12px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);padding:8px 2px;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.opts{display:grid;gap:8px;margin-top:14px;text-align:left}
 .opt{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .opt.veil .t{filter:blur(8px);transition:filter .12s;display:inline-block}
 .opt.veil.shown .t{filter:none}
 @media(hover:hover) and (pointer:fine){.opt.veil:hover .t{filter:none}}
 .opt.right{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:var(--ok)}
 .opt.wrong{background:color-mix(in srgb,var(--bad) 22%,var(--card));border-color:var(--bad)}
-.item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.bigspk{font-size:40px;border:0;background:var(--pri2);border-radius:50%;width:96px;height:96px;cursor:pointer}
+.ans-in{width:100%;font-size:22px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:var(--jp)}
+.ans-in:focus{outline:none;border-color:var(--pri)}
+.preview{min-height:32px;font-size:20px;margin:6px 0 10px;font-family:var(--jp);color:var(--pri)}
+.jpf{font-family:var(--jp)}
+.cloze{font-size:24px;line-height:1.7;font-family:var(--jp)}
+.blank{display:inline-block;min-width:2.6em;padding:0 6px;border-bottom:2px solid var(--pri);color:var(--pri);font-weight:600;text-align:center}
+.nw{white-space:nowrap}
+.row.fill>*{flex:1 1 auto}
+.fb{padding:10px 12px;border-radius:10px;margin:4px 0 0;text-align:left}
+.fb.ok{background:color-mix(in srgb,var(--ok) 15%,var(--card))}
+.fb.no{background:color-mix(in srgb,var(--bad) 13%,var(--card))}
+.item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border:0}
-.item .jp{min-width:42%;font-size:17px;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+.item .jp{min-width:38%;font-size:17px;font-family:var(--jp)}
 .item .jp small{display:block;color:var(--mute);font-size:13px}
 .item .vi{flex:1}
-.item .vi.hide{background:var(--line);color:transparent;border-radius:6px;cursor:pointer;user-select:none}
+.item .dot{margin-top:9px}
+.exl{margin-top:2px}
+.hide{background:var(--line)!important;color:transparent!important;border-radius:6px;cursor:pointer;user-select:none}
+.hide *{visibility:hidden}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
 .spk{border:0;background:none;font-size:18px;cursor:pointer;padding:4px;color:var(--ink)}
+.spk.sm{font-size:14px;padding:0 4px}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.stat b{display:block;font-size:26px}
+.stat b{display:block;font-size:24px}
 .ex{margin-top:16px;padding:10px 12px;border-left:3px solid var(--pri);background:var(--pri2);border-radius:8px;text-align:left;font-size:15px;max-width:100%}
-.ex .j{font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:18px}
+.ex .j{font-family:var(--jp);font-size:18px}
 .ex .v{color:var(--mute);font-size:14px}
+.note{margin-top:8px;font-size:14px;text-align:left;width:100%}
+.note textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.days{display:flex;gap:4px;margin-top:8px}
+.days i{flex:1;height:22px;border-radius:4px;background:var(--line)}
+.days i.part{background:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.days i.full{background:var(--ok)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+textarea.code{width:100%;font:12px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:8px}
 .hidden{display:none}
 .ctr{text-align:center}
 </style>
@@ -61,9 +102,10 @@ select,input[type=number],input[type=search]{font:inherit;padding:6px 8px;border
 <body>
 <main>
 <h1>🌸 Từ vựng N5 – Minna no Nihongo (bài 1–25)</h1>
+<div class="card top" id="top"></div>
 <nav id="nav">
   <button data-t="study">Học thẻ</button>
-  <button data-t="quiz">Trắc nghiệm</button>
+  <button data-t="practice">Luyện tập</button>
   <button data-t="list">Danh sách</button>
   <button data-t="stats">Tiến độ</button>
 </nav>
@@ -81,255 +123,10 @@ select,input[type=number],input[type=search]{font:inherit;padding:6px 8px;border
 
 <div id="view"></div>
 </main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
 <script src="examples.js"></script>
-<script>
-/* ---------- Dữ liệu ---------- */
-const WORDS=[];
-for(const l in VOCAB_RAW){const exl=(typeof EX_RAW!=="undefined"&&EX_RAW[l]||"").trim().split("\n");
-  VOCAB_RAW[l].trim().split("\n").forEach((line,i)=>{
-  const [kana,kanji,vi]=line.split("|");
-  const e=(exl[i]||"").split("|");
-  WORDS.push({id:l+"-"+i,lesson:+l,kana,kanji,vi,ex:e[0]===kana&&e[1]?{jp:e[1],vi:e[2]}:null});
-});}
-const BYID=Object.fromEntries(WORDS.map(w=>[w.id,w]));
-
-/* ---------- Trạng thái (lưu localStorage) ---------- */
-const KEY="n5mnn.v1";
-let S={sel:[1],hideOpts:true,dir:"jp",newLimit:20,speak:false,cards:{},tab:"study"};
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
-const INTERVALS=[0,1,2,4,8,16,32]; // ngày, theo "hộp" 0..6
-const MASTERED=4;
-
-/* ---------- Tiện ích ---------- */
-const $=s=>document.querySelector(s);
-let lastPtr="mouse"; // loại thiết bị trỏ gần nhất (touch/mouse/pen)
-document.addEventListener("pointerdown",e=>{lastPtr=e.pointerType},true);
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const pool=()=>WORDS.filter(w=>S.sel.includes(w.lesson));
-const mainJP=w=>w.kanji||w.kana;
-const exHTML=w=>w.ex?`<div class="ex"><div class="j">${esc(w.ex.jp)}</div><div class="v">${esc(w.ex.vi)}</div></div>`:"";
-function speak(w){
-  if(!window.speechSynthesis)return;
-  const u=new SpeechSynthesisUtterance(w.kana.replace(/[〜\[\]]/g,""));u.lang="ja-JP";u.rate=.85;
-  speechSynthesis.cancel();speechSynthesis.speak(u);
-}
-function grade(w,g){ // g: 1 quên, 2 khó, 3 nhớ
-  const c=S.cards[w.id]||{box:0,due:0,n:0,bad:0};
-  c.n++;
-  if(g===1){c.box=0;c.due=today();c.bad++}
-  else if(g===2){c.box=Math.max(c.box,1);c.due=today()+INTERVALS[c.box]}
-  else{c.box=Math.min(c.box+1,6);c.due=today()+INTERVALS[c.box]}
-  S.cards[w.id]=c;save();
-}
-
-function reset(){Q=[];done=0;QZ=null}
-/* ---------- Chọn bài ---------- */
-function renderChips(){
-  $("#chips").innerHTML=Array.from({length:25},(_,i)=>i+1).map(l=>
-    `<button class="chip ${S.sel.includes(l)?"on":""}" data-l="${l}">Bài ${l}</button>`).join("");
-}
-$("#chips").onclick=e=>{const l=+e.target.dataset.l;if(!l)return;
-  S.sel=S.sel.includes(l)?S.sel.filter(x=>x!==l):[...S.sel,l].sort((a,b)=>a-b);
-  save();reset();renderChips();show();};
-$("#selAll").onclick=()=>{S.sel=Array.from({length:25},(_,i)=>i+1);save();reset();renderChips();show()};
-$("#selNone").onclick=()=>{S.sel=[];save();reset();renderChips();show()};
-
-/* ---------- Tabs ---------- */
-$("#nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;S.tab=t;save();show()};
-function show(){
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));
-  $("#lessonBox").classList.toggle("hidden",S.tab==="stats");
-  ({study:viewStudy,quiz:viewQuiz,list:viewList,stats:viewStats})[S.tab]();
-}
-
-/* ---------- HỌC THẺ (lặp lại ngắt quãng) ---------- */
-let Q=[],done=0,total=0,flipped=false;
-function buildQueue(){
-  const t=today(),p=pool();
-  const due=p.filter(w=>S.cards[w.id]&&S.cards[w.id].due<=t);
-  const fresh=p.filter(w=>!S.cards[w.id]).slice(0,S.newLimit);
-  Q=shuffle([...due,...fresh]);done=0;total=Q.length;flipped=false;
-}
-function viewStudy(){
-  if(!Q.length&&done===0)buildQueue();
-  const v=$("#view");
-  const p=pool(),t=today();
-  const dueN=p.filter(w=>S.cards[w.id]&&S.cards[w.id].due<=t).length;
-  const newN=p.filter(w=>!S.cards[w.id]).length;
-  const opts=`<div class="card row">
-    <label class="mute">Mặt trước:
-      <select id="dir"><option value="jp">Tiếng Nhật → Việt</option><option value="vi">Việt → Tiếng Nhật</option><option value="mix">Ngẫu nhiên</option></select></label>
-    <label class="mute">Từ mới/lượt: <input id="nl" type="number" min="1" max="100" value="${S.newLimit}" style="width:64px"></label>
-    <label class="mute"><input id="sp" type="checkbox" ${S.speak?"checked":""}> Tự đọc</label>
-  </div>`;
-  if(!S.sel.length){v.innerHTML=opts+`<div class="card ctr mute">Hãy chọn ít nhất một bài ở trên.</div>`;bindOpts();return}
-  if(!Q.length){
-    v.innerHTML=opts+`<div class="card ctr">
-      <div style="font-size:40px">${done?"🎉":"✅"}</div>
-      <p>${done?`Xong lượt học! Bạn đã ôn <b>${done}</b> từ.`:"Hôm nay không còn từ cần ôn trong các bài đã chọn."}</p>
-      <p class="mute">Còn ${newN} từ mới chưa học · ${dueN} từ đến hạn ôn</p>
-      <button class="btn" id="again" ${newN+dueN?"":"disabled"}>Học tiếp</button></div>`;
-    bindOpts();const a=$("#again");if(a)a.onclick=()=>{done=0;buildQueue();viewStudy()};return;
-  }
-  const w=Q[0];
-  const c=S.cards[w.id];
-  const front=S._side||"jp"; // mặt trước của thẻ hiện tại
-  const frontHTML=front==="jp"
-    ?`<div class="big">${esc(mainJP(w))}</div>${w.kanji?`<div class="sub">${esc(w.kana)}</div>`:""}`
-    :`<div class="big vi">${esc(w.vi)}</div>`;
-  const backHTML=front==="jp"
-    ?`<div class="big vi" style="margin-top:14px;color:var(--pri)">${esc(w.vi)}</div>`
-    :`<div class="big" style="margin-top:14px;color:var(--pri)">${esc(mainJP(w))}</div>${w.kanji?`<div class="sub">${esc(w.kana)}</div>`:""}`;
-  v.innerHTML=opts+`
-  <div class="mute row" style="justify-content:space-between;margin-bottom:6px">
-    <span>${done}/${total} · còn ${Q.length}</span><span>Bài ${w.lesson} · ${c?`hộp ${c.box}`:"từ mới"}</span></div>
-  <div class="bar" style="margin-bottom:12px"><i style="width:${total?done/total*100:0}%"></i></div>
-  <div class="card flash" id="flash">
-    ${frontHTML}${flipped?backHTML+exHTML(w):`<div class="hint">Chạm (hoặc Space) để lật thẻ</div>`}
-  </div>
-  <div class="row" style="justify-content:center;margin-bottom:10px"><button class="btn ghost" id="say">🔊 Nghe</button></div>
-  <div class="grade ${flipped?"":"hidden"}">
-    <button class="btn g1" data-g="1">Quên<br><small>(1)</small></button>
-    <button class="btn g2" data-g="2">Khó nhớ<br><small>(2)</small></button>
-    <button class="btn g3" data-g="3">Nhớ rồi<br><small>(3)</small></button>
-  </div>`;
-  bindOpts();
-  $("#flash").onclick=flip;
-  $("#say").onclick=()=>speak(w);
-  v.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>answer(+b.dataset.g));
-  if(S.speak&&!flipped)speak(w);
-}
-function newSide(){S._side=S.dir==="mix"?(Math.random()<.5?"jp":"vi"):S.dir}
-function flip(){if(!Q.length)return;flipped=!flipped;viewStudy()}
-function answer(g){
-  const w=Q.shift();grade(w,g);flipped=false;
-  if(g===1)Q.splice(Math.min(Q.length,4),0,w); // quên → gặp lại sau ~4 thẻ
-  else done++;
-  newSide();viewStudy();
-}
-function bindOpts(){
-  const d=$("#dir");if(!d)return;d.value=S.dir;
-  d.onchange=()=>{S.dir=d.value;save();newSide();viewStudy()};
-  $("#nl").onchange=e=>{S.newLimit=Math.max(1,+e.target.value||20);save();buildQueue();viewStudy()};
-  $("#sp").onchange=e=>{S.speak=e.target.checked;save()};
-}
-document.addEventListener("keydown",e=>{
-  if(S.tab!=="study"||!Q.length||/INPUT|SELECT/.test(e.target.tagName))return;
-  if(e.code==="Space"){e.preventDefault();flip()}
-  else if(flipped&&"123".includes(e.key))answer(+e.key);
-});
-
-/* ---------- TRẮC NGHIỆM ---------- */
-let QZ=null;
-function startQuiz(){
-  const p=pool();
-  // ưu tiên từ yếu (hộp thấp / chưa học)
-  const ranked=shuffle(p).sort((a,b)=>((S.cards[a.id]?.box??-1)-(S.cards[b.id]?.box??-1)));
-  const picks=shuffle(ranked.slice(0,Math.min(10,p.length)));
-  QZ={i:0,score:0,wrong:[],qs:picks,ans:null};
-}
-function viewQuiz(){
-  const v=$("#view"),p=pool();
-  if(p.length<4){v.innerHTML=`<div class="card ctr mute">Chọn ít nhất 4 từ (1–2 bài) để làm trắc nghiệm.</div>`;return}
-  if(!QZ)startQuiz();
-  if(QZ.i>=QZ.qs.length){
-    v.innerHTML=`<div class="card ctr"><div style="font-size:40px">${QZ.score>=QZ.qs.length*.8?"🏆":"💪"}</div>
-    <p>Kết quả: <b>${QZ.score}/${QZ.qs.length}</b></p>
-    ${QZ.wrong.length?`<div style="text-align:left">${QZ.wrong.map(w=>`<div class="item"><div class="jp">${esc(mainJP(w))}<small>${esc(w.kana)}</small></div><div class="vi">${esc(w.vi)}</div></div>`).join("")}</div>`:""}
-    <button class="btn" id="qa" style="margin-top:12px">Làm lượt mới</button></div>`;
-    $("#qa").onclick=()=>{QZ=null;viewQuiz()};return;
-  }
-  const w=QZ.qs[QZ.i];
-  const side=S.dir==="vi"?"vi":S.dir==="jp"?"jp":(QZ.i%2?"jp":"vi");
-  if(!QZ.opts){
-    const others=shuffle(p.filter(x=>x.id!==w.id&&(side==="jp"?x.vi!==w.vi:x.kana!==w.kana))).slice(0,3);
-    QZ.opts=shuffle([w,...others]);
-  }
-  const q=side==="jp"?`<div class="big">${esc(mainJP(w))}</div>${w.kanji?`<div class="sub">${esc(w.kana)}</div>`:""}`:`<div class="big vi">${esc(w.vi)}</div>`;
-  const label=o=>side==="jp"?esc(o.vi):esc(mainJP(o))+(o.kanji?` <span class="mute">(${esc(o.kana)})</span>`:"");
-  const veil=S.hideOpts?" veil":"";
-  v.innerHTML=`<label class="mute" style="display:block;margin-bottom:8px"><input type="checkbox" id="ho" ${S.hideOpts?"checked":""}> Ẩn đáp án (rê chuột vào để xem; trên điện thoại chạm lần 1 để xem, lần 2 để chọn)</label>
-  <div class="mute" style="margin-bottom:6px">Câu ${QZ.i+1}/${QZ.qs.length} · Đúng ${QZ.score}</div>
-  <div class="bar" style="margin-bottom:12px"><i style="width:${QZ.i/QZ.qs.length*100}%"></i></div>
-  <div class="card ctr" style="padding:22px">${q}<div class="opts" style="text-align:left">
-    ${QZ.opts.map((o,k)=>`<button class="opt${veil}" data-k="${k}">${k+1}. <span class="t">${label(o)}</span></button>`).join("")}</div>
-  <div id="exq"></div><div id="nx" class="hidden" style="margin-top:12px"><button class="btn" id="next">Câu tiếp →</button></div></div>`;
-  $("#ho").onchange=e=>{S.hideOpts=e.target.checked;save();
-    v.querySelectorAll(".opt").forEach(x=>{x.classList.toggle("veil",S.hideOpts&&QZ.ans===null);x.classList.remove("shown")})};
-  v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
-    if(QZ.ans!==null)return;
-    if(b.classList.contains("veil")&&!b.classList.contains("shown")&&lastPtr!=="mouse"){b.classList.add("shown");return}
-    v.querySelectorAll(".opt").forEach(x=>x.classList.remove("veil"));
-    const o=QZ.opts[+b.dataset.k],ok=o.id===w.id;QZ.ans=1;
-    v.querySelectorAll(".opt").forEach((x,k)=>{if(QZ.opts[k].id===w.id)x.classList.add("right")});
-    if(!ok)b.classList.add("wrong");
-    ok?QZ.score++:QZ.wrong.push(w);
-    grade(w,ok?3:1);speak(w);
-    $("#exq").innerHTML=exHTML(w);$("#nx").classList.remove("hidden");$("#next").focus();
-  });
-  $("#next").onclick=()=>{QZ.i++;QZ.opts=null;QZ.ans=null;viewQuiz()};
-}
-
-/* ---------- DANH SÁCH ---------- */
-let hideVi=false,hideJp=false,query="";
-function viewList(){
-  const v=$("#view");
-  v.innerHTML=`<div class="card row">
-    <input type="search" id="q" placeholder="Tìm từ…" value="${esc(query)}" style="flex:1;min-width:140px">
-    <label class="mute"><input type="checkbox" id="hv" ${hideVi?"checked":""}> Ẩn nghĩa</label>
-    <label class="mute"><input type="checkbox" id="hj" ${hideJp?"checked":""}> Ẩn tiếng Nhật</label></div>
-    <div class="mute" style="margin:-4px 0 8px">Chạm vào ô bị ẩn để xem. Chấm màu: xanh = đã thuộc, vàng = đang học.</div>
-    <div id="lst"></div>`;
-  $("#q").oninput=e=>{query=e.target.value;renderList()};
-  $("#hv").onchange=e=>{hideVi=e.target.checked;renderList()};
-  $("#hj").onchange=e=>{hideJp=e.target.checked;renderList()};
-  renderList();
-}
-function renderList(){
-  const q=query.trim().toLowerCase();
-  const ws=pool().filter(w=>!q||(w.kana+w.kanji+w.vi).toLowerCase().includes(q));
-  let html="",last=0;
-  for(const w of ws){
-    if(w.lesson!==last){last=w.lesson;html+=`<h3 style="margin:14px 0 4px">Bài ${last}</h3>`}
-    const c=S.cards[w.id];
-    const col=!c?"":c.box>=MASTERED?"var(--ok)":"var(--warn)";
-    html+=`<div class="item"><span class="dot" style="${col?"background:"+col:""}"></span>
-      <div class="jp ${hideJp?"hide":""}" ${hideJp?'style="background:var(--line);color:transparent;border-radius:6px;cursor:pointer" onclick="this.removeAttribute(\'style\')"':""}>${esc(mainJP(w))}${w.kanji?`<small>${esc(w.kana)}</small>`:""}</div>
-      <div class="vi ${hideVi?"hide":""}" ${hideVi?'onclick="this.classList.remove(\'hide\')"':""}>${esc(w.vi)}${w.ex?`<div class="mute"><span style="font-family:inherit">${esc(w.ex.jp)}</span><br>${esc(w.ex.vi)}</div>`:""}</div>
-      <button class="spk" data-id="${w.id}" aria-label="Nghe">🔊</button></div>`;
-  }
-  $("#lst").innerHTML=html||`<div class="card ctr mute">Không có từ nào.</div>`;
-  $("#lst").onclick=e=>{const id=e.target.dataset.id;if(id)speak(BYID[id])};
-}
-
-/* ---------- TIẾN ĐỘ ---------- */
-function viewStats(){
-  const t=today(),all=WORDS.length;
-  const learned=WORDS.filter(w=>S.cards[w.id]).length;
-  const mastered=WORDS.filter(w=>S.cards[w.id]?.box>=MASTERED).length;
-  const dueN=WORDS.filter(w=>S.cards[w.id]&&S.cards[w.id].due<=t).length;
-  const rows=Array.from({length:25},(_,i)=>i+1).map(l=>{
-    const ws=WORDS.filter(w=>w.lesson===l),m=ws.filter(w=>S.cards[w.id]?.box>=MASTERED).length,s=ws.filter(w=>S.cards[w.id]).length;
-    return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>Bài ${l}</span>
-      <span class="mute">${m} thuộc · ${s}/${ws.length} đã học</span></div>
-      <div class="bar"><i style="width:${m/ws.length*100}%"></i></div></div>`}).join("");
-  $("#view").innerHTML=`<div class="card stat">
-    <div><b>${learned}/${all}</b><span class="mute">đã học</span></div>
-    <div><b style="color:var(--ok)">${mastered}</b><span class="mute">đã thuộc</span></div>
-    <div><b style="color:var(--warn)">${dueN}</b><span class="mute">cần ôn hôm nay</span></div></div>
-    <div class="card"><div class="mute">Cách hoạt động: mỗi từ nằm trong "hộp" 0–6. Bấm <b>Nhớ rồi</b> → lên hộp, lần ôn sau xa hơn (1, 2, 4, 8, 16, 32 ngày). Bấm <b>Quên</b> → về hộp 0 và gặp lại ngay trong lượt. Từ ở hộp ≥ ${MASTERED} được tính là đã thuộc.</div></div>
-    <div class="card">${rows}</div>
-    <div class="ctr"><button class="btn ghost" id="rs">Xóa toàn bộ tiến độ</button></div>`;
-  $("#rs").onclick=()=>{if(confirm("Xóa toàn bộ tiến độ học?")){S.cards={};save();Q=[];done=0;viewStats()}};
-}
-
-/* ---------- Khởi động ---------- */
-renderChips();newSide();show();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
