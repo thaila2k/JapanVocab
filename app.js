@@ -620,7 +620,7 @@ function viewGrammar() {
   // Luyện tập
   if (!GQ) startGram(gSrc.sel, "Các bài đã chọn");
   const dueN = GPOINTS.filter(gDue).length;
-  const info = `<div class="card"><div class="mute">Chọn đáp án đúng điền vào chỗ trống. Đúng thì mẫu câu lên hộp và được nhắc ôn sau vài ngày, sai thì quay về học lại.</div>
+  const info = `<div class="card"><div class="mute">Chọn đáp án đúng điền vào chỗ trống. Đúng thì mẫu câu lên hộp và được nhắc ôn sau vài ngày, sai thì quay về học lại. Nghĩa của câu hiện sau khi trả lời; bấm 💡 để xem trước, nhưng khi đó câu đúng chỉ giữ lịch ôn.</div>
     <div class="row" style="margin-top:8px">${GQ ? `<span class="mute">Đang luyện: <b style="color:var(--ink)">${esc(GQ.label)}</b></span>` : ""}
       ${GQ && GQ.src !== gSrc.sel && gSrc.sel().length ? `<button class="link" id="gSel">Luyện các bài đã chọn</button>` : ""}
       ${dueN && !(GQ && GQ.src === gSrc.due) ? `<button class="btn sm" id="gDue">Ôn ${dueN} mẫu đến hạn</button>` : ""}</div></div>`;
@@ -648,23 +648,27 @@ function viewGrammar() {
 
   const c = curGQ(), [sent, ans, , vi] = c.q;
   const [pre, post] = sent.split("＿＿");
-  const pm = post.match(/^[。、？！?!]*/)[0]; // giữ dấu câu liền với chỗ trống
+  const pm = post.match(/^[。、？！?!]*/)[0]; // giữ dấu câu và chữ đứng ngay trước liền với chỗ trống
+  const pl = /[。、…？！?!」\s]$/.test(pre) ? "" : pre.slice(-1);
   const lab = o => o === "∅" ? "∅ (không cần trợ từ)" : o;
   const filled = pre + (ans === "∅" ? "" : ans) + post;
   const head = `<div class="mute" style="margin-bottom:6px">Câu ${GQ.i + 1}/${GQ.qs.length} · Đúng ${GQ.score}</div>
     <div class="bar" style="margin-bottom:12px"><i style="width:${GQ.i / GQ.qs.length * 100}%"></i></div>`;
   v.innerHTML = seg + info + head + `<div class="card ctr" style="padding:20px"><span class="tag">Bài ${c.g.lesson}</span>
-    <div class="cloze">${esc(pre)}<span class="nw"><span class="blank">${c.answered ? esc(ans) : "？"}</span>${esc(pm)}</span>${esc(post.slice(pm.length))}${c.answered && !hasLatin(ans) ? ` <button class="spk sm" data-tts="${esc(ttsOf(filled))}" aria-label="Nghe câu">🔊</button>` : ""}</div>
-    <div class="mute" style="margin-top:6px">${esc(vi)}</div>
+    <div class="cloze">${esc(pre.slice(0, pre.length - pl.length))}<span class="nw">${esc(pl)}<span class="blank">${c.answered ? esc(ans) : "？"}</span>${esc(pm)}</span>${esc(post.slice(pm.length))}${c.answered && !hasLatin(ans) ? ` <button class="spk sm" data-tts="${esc(ttsOf(filled))}" aria-label="Nghe câu">🔊</button>` : ""}</div>
+    ${c.answered || c.peek || hasLatin(ans) // câu hỏi phân loại (đáp án tiếng Việt): bản dịch chính là đề bài
+      ? `<div class="mute" style="margin-top:6px">${esc(vi)}</div>`
+      : `<button class="link" id="gPeek" style="margin-top:6px">💡 Xem nghĩa câu (gợi ý)</button>`}
     <div class="opts">${c.opts.map((o, k) => {
       const cls = c.answered ? (o === ans ? " right" : o === c.picked ? " wrong" : "") : "";
       return `<button class="opt${cls}" data-k="${k}">${k + 1}. <span class="t">${esc(lab(o))}</span></button>`;
     }).join("")}</div>
-    ${c.answered ? `<div class="fb ${c.ok ? "ok" : "no"}" style="margin-top:12px">${c.ok ? "✅ Đúng!" : `❌ Đáp án đúng: <b>${esc(lab(ans))}</b>`}</div>
+    ${c.answered ? `<div class="fb ${c.ok ? "ok" : "no"}" style="margin-top:12px">${c.ok ? `✅ Đúng!${c.peek ? " (có xem nghĩa)" : ""}` : `❌ Đáp án đúng: <b>${esc(lab(ans))}</b>`}</div>
       <div class="gx"><div class="pt">${esc(c.g.p)}</div><div class="gm">${esc(c.g.m)}</div><div style="margin-top:4px">${esc(c.g.e).replace(/\n/g, "<br>")}</div></div>
       <button class="btn wide" id="gNext" style="margin-top:14px">Câu tiếp → <small>(Enter)</small></button>` : ""}</div>`;
   bind();
   v.querySelectorAll(".opt").forEach(b => b.onclick = () => pickG(+b.dataset.k));
+  const pk = $("#gPeek"); if (pk) pk.onclick = () => { c.peek = true; viewGrammar(); };
   const nx = $("#gNext"); if (nx) nx.onclick = nextG;
 }
 function pickG(k) {
@@ -672,7 +676,7 @@ function pickG(k) {
   const ans = c.q[1];
   c.answered = true; c.picked = c.opts[k]; c.ok = c.picked === ans;
   if (c.ok) GQ.score++; else GQ.wrong.push(c.g);
-  applyResult(c.g, c.ok ? "good" : "fail");
+  applyResult(c.g, c.ok ? (c.peek ? "hard" : "good") : "fail"); // có xem nghĩa: đúng chỉ giữ lịch, không lên hộp
   if (!hasLatin(ans)) say(ttsOf(c.q[0].replace("＿＿", ans === "∅" ? "" : ans)));
   viewGrammar();
 }
@@ -726,7 +730,7 @@ function viewStats() {
       <li>Trắc nghiệm và Nghe trả lời đúng chỉ giữ lịch ôn. Gõ từ và Điền câu đúng (không dùng gợi ý) thì từ lên hộp.</li>
       <li>Sai ở bất kỳ chế độ nào: từ quay về học lại. Ôn trước hạn và trả lời đúng thì lịch không đổi.</li>
       <li>Từ ở hộp ${MASTERED} trở lên (ôn lại sau ≥ ${INTERVALS[MASTERED]} ngày) được tính là đã thuộc.</li>
-      <li>Ngữ pháp dùng cùng lịch: mỗi mẫu câu cần làm đúng ${HITS_NEEDED} lần mới lên hộp 1, sau đó mỗi lần đúng lại lên một hộp; sai thì về học lại.</li></ul></div>
+      <li>Ngữ pháp dùng cùng lịch: mỗi mẫu câu cần làm đúng ${HITS_NEEDED} lần (không xem nghĩa câu) mới lên hộp 1, sau đó mỗi lần đúng lại lên một hộp; sai thì về học lại.</li></ul></div>
     <div class="card"><b>Sao lưu / chuyển sang máy khác</b>
       <div class="mute">Tiến độ chỉ lưu trong trình duyệt này. Xuất ra rồi nhập vào máy khác để học tiếp. Khi nhập, với mỗi từ web giữ bản được ôn gần đây hơn, nên có thể nhập qua lại giữa hai máy.</div>
       <div class="row" style="margin-top:8px">
